@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GalleryStatus {
+  AGUARDANDO
+  EM_SELECAO
+  FINALIZADA
+}
+
+model StudioSettings {
+  id                String   @id @default("default")
+  studioName        String   @default("Meu Estúdio Fotográfico")
+  whatsapp          String   @default("")
+  watermarkType     String   @default("text") // "text" | "image"
+  watermarkText     String   @default("PROVA - NÃO COPIAR")
+  watermarkImageUrl String?
+  watermarkPosition String   @default("diagonal") // "center" | "diagonal"
+  watermarkOpacity  Float    @default(0.35)
+  updatedAt         DateTime @updatedAt
+}
+
+model Gallery {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  title            String
+  clientName       String
+  accessPin        String
+  packageLimit     Int           @default(20)
+  extraPhotoPrice  Decimal       @default(15.00) @db.Decimal(10, 2)
+  studioWhatsapp   String        @default("")
+  status           GalleryStatus @default(AGUARDANDO)
+  coverPhotoUrl    String?
+  expiresAt        DateTime?
+  finalizedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  photos           Photo[]
+}
+
+model Photo {
+  id               String   @id @default(cuid())
+  galleryId        String
+  gallery          Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  originalFilename String
+  storageKey       String
+  thumbnailKey     String
+  width            Int      @default(0)
+  height           Int      @default(0)
+  selected         Boolean  @default(false)
+  clientComment    String?
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([galleryId])
+}
