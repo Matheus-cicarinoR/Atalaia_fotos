@@ -19,6 +19,9 @@ export async function GET(
       photos: {
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       },
+      editedPhotos: {
+        orderBy: [{ createdAt: "asc" }],
+      },
     },
   });
 
@@ -87,7 +90,7 @@ export async function DELETE(
     const { id } = await params;
     const gallery = await prisma.gallery.findUnique({
       where: { id },
-      include: { photos: true },
+      include: { photos: true, editedPhotos: true },
     });
 
     if (!gallery) {
@@ -97,6 +100,10 @@ export async function DELETE(
     for (const photo of gallery.photos) {
       await deleteFile(photo.storageKey);
       await deleteFile(photo.thumbnailKey);
+    }
+    for (const edited of gallery.editedPhotos) {
+      await deleteFile(edited.storageKey);
+      await deleteFile(edited.thumbnailKey);
     }
 
     await prisma.gallery.delete({ where: { id } });

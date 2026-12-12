@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Send,
   CheckCircle2,
+  Download,
 } from "lucide-react";
 
 interface ClientPhoto {
@@ -24,6 +25,13 @@ interface ClientPhoto {
   clientComment: string | null;
 }
 
+interface EditedClientPhoto {
+  id: string;
+  originalFilename: string;
+  storageKey: string;
+  thumbnailKey: string;
+}
+
 interface ClientGallery {
   id: string;
   slug: string;
@@ -31,7 +39,7 @@ interface ClientGallery {
   clientName: string;
   packageLimit: number;
   extraPhotoPrice: number;
-  status: "AGUARDANDO" | "EM_SELECAO" | "FINALIZADA";
+  status: "AGUARDANDO" | "EM_SELECAO" | "FINALIZADA" | "ENTREGUE";
   coverPhotoUrl: string | null;
   expiresAt: string | null;
 }
@@ -49,6 +57,7 @@ export default function ClientGalleryPage({
   const [studioWhatsapp, setStudioWhatsapp] = useState("");
   const [gallery, setGallery] = useState<ClientGallery | null>(null);
   const [photos, setPhotos] = useState<ClientPhoto[]>([]);
+  const [editedPhotos, setEditedPhotos] = useState<EditedClientPhoto[]>([]);
 
   // Login PIN
   const [pin, setPin] = useState("");
@@ -74,6 +83,7 @@ export default function ClientGalleryPage({
         setStudioName(data.studioName || "Estúdio Fotográfico");
         setStudioWhatsapp(data.studioWhatsapp || "");
         setPhotos(data.photos || []);
+        setEditedPhotos(data.editedPhotos || []);
       }
     }
     setLoading(false);
@@ -332,7 +342,51 @@ export default function ClientGalleryPage({
       )}
 
       {/* Grade Responsiva */}
-      <main className="max-w-7xl mx-auto p-3 sm:p-6">
+      <main className="max-w-7xl mx-auto p-3 sm:p-6 space-y-8">
+        {editedPhotos.length > 0 && (
+          <section className="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-semibold text-emerald-300">
+                  Fotos Editadas Prontas ({editedPhotos.length})
+                </h2>
+                <p className="text-xs text-neutral-400">
+                  Clique em baixar em cada foto para salvar em qualidade original.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              {editedPhotos.map((photo) => (
+                <div
+                  key={photo.id}
+                  className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden flex flex-col"
+                >
+                  <div className="aspect-square bg-neutral-950">
+                    <img
+                      src={`/api/files/${photo.thumbnailKey}`}
+                      alt={photo.originalFilename}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="p-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-neutral-400 truncate">
+                      {photo.originalFilename}
+                    </span>
+                    <a
+                      href={`/api/files/${photo.storageKey}`}
+                      download={photo.originalFilename}
+                      className="flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-medium rounded-lg shrink-0 transition"
+                    >
+                      <Download className="w-3 h-3" />
+                      Baixar
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
           {photos.map((photo, index) => (
             <div

@@ -58,6 +58,19 @@ export async function GET(
     },
   });
 
+  const editedPhotos = await prisma.editedPhoto.findMany({
+    where: { galleryId: gallery.id },
+    orderBy: [{ createdAt: "asc" }],
+    select: {
+      id: true,
+      originalFilename: true,
+      storageKey: true,
+      thumbnailKey: true,
+      width: true,
+      height: true,
+    },
+  });
+
   const settings = await prisma.studioSettings.findUnique({
     where: { id: "default" },
     select: { studioName: true, whatsapp: true },
@@ -72,5 +85,6 @@ export async function GET(
       extraPhotoPrice: Number(gallery.extraPhotoPrice),
     },
     photos,
+    editedPhotos,
   });
 }

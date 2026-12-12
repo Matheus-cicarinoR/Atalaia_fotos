@@ -11,6 +11,7 @@ enum GalleryStatus {
   AGUARDANDO
   EM_SELECAO
   FINALIZADA
+  ENTREGUE
 }
 
 model StudioSettings {
@@ -41,6 +42,7 @@ model Gallery {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
   photos           Photo[]
+  editedPhotos     EditedPhoto[]
 }
 
 model Photo {
@@ -57,6 +59,20 @@ model Photo {
   sortOrder        Int      @default(0)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  @@index([galleryId])
+}
+
+model EditedPhoto {
+  id               String   @id @default(cuid())
+  galleryId        String
+  gallery          Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  originalFilename String
+  storageKey       String
+  thumbnailKey     String
+  width            Int      @default(0)
+  height           Int      @default(0)
+  createdAt        DateTime @default(now())
 
   @@index([galleryId])
 }

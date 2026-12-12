@@ -23,6 +23,13 @@ interface Photo {
   clientComment: string | null;
 }
 
+interface EditedPhoto {
+  id: string;
+  originalFilename: string;
+  storageKey: string;
+  thumbnailKey: string;
+}
+
 interface GalleryDetail {
   id: string;
   slug: string;
@@ -32,9 +39,10 @@ interface GalleryDetail {
   packageLimit: number;
   extraPhotoPrice: number;
   studioWhatsapp: string;
-  status: "AGUARDANDO" | "EM_SELECAO" | "FINALIZADA";
+  status: "AGUARDANDO" | "EM_SELECAO" | "FINALIZADA" | "ENTREGUE";
   expiresAt: string | null;
   photos: Photo[];
+  editedPhotos: EditedPhoto[];
 }
 
 export default function AdminGalleryDetailPage({
@@ -45,10 +53,15 @@ export default function AdminGalleryDetailPage({
   const { id } = use(params);
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const editedInputRef = useRef<HTMLInputElement>(null);
 
   const [gallery, setGallery] = useState<GalleryDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"all" | "selected">("all");
+  const [tab, setTab] = useState<"all" | "selected" | "edited">("all");
+  const [editingLimit, setEditingLimit] = useState(false);
+  const [limitInput, setLimitInput] = useState("");
+  const [savingLimit, setSavingLimit] = useState(false);
+  const [uploadingEdited, setUploadingEdited] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadTotal, setUploadTotal] = useState(0);
@@ -63,7 +76,9 @@ export default function AdminGalleryDetailPage({
       return;
     }
     if (res.ok) {
-      setGallery(await res.json());
+      const data = await res.json();
+      setGallery(data);
+      setLimitInput(String(data.packageLimit));
     }
     setLoading(false);
   }
@@ -95,6 +110,50 @@ export default function AdminGalleryDetailPage({
     }
 
     setUploading(false);
+    await loadGallery();
+  }
+
+  async function handleSaveLimit() {
+    const num = Number(limitInput);
+    if (!num || num < 1) return;
+    setSavingLimit(true);
+    await fetch(`/api/galleries/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageLimit: num }),
+    });
+    setSavingLimit(false);
+    setEditingLimit(false);
+    await loadGallery();
+  }
+
+  async function handleEditedUpload(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    setUploadingEdited(true);
+
+    const batchSize = 5;
+    for (let i = 0; i < files.length; i += batchSize) {
+      const batch = files.slice(i, i + batchSize);
+      const formData = new FormData();
+      batch.forEach((f) => formData.append("files", f));
+      await fetch(`/api/galleries/${id}/edited`, {
+        method: "POST",
+        body: formData,
+      });
+    }
+
+    setUploadingEdited(false);
+    await loadGallery();
+  }
+
+  async function handleDeleteEditedPhoto(photoId: string) {
+    if (!confirm("Remover esta foto editada?")) return;
+    await fetch(`/api/galleries/${id}/edited`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoId }),
+    });
     await loadGallery();
   }
 
@@ -186,6 +245,7 @@ export default function AdminGalleryDetailPage({
               <option value="AGUARDANDO">Status: Aguardando</option>
               <option value="EM_SELECAO">Status: Em Seleção</option>
               <option value="FINALIZADA">Status: Finalizada</option>
+              <option value="ENTREGUE">Status: Entregue</option>
             </select>
 
             <button
@@ -218,10 +278,51 @@ export default function AdminGalleryDetailPage({
             </p>
           </div>
           <div className="bg-white border border-neutral-200 rounded-xl p-4">
-            <span className="text-xs text-neutral-500">Selecionadas / Pacote</span>
-            <p className="text-2xl font-bold text-neutral-900 mt-1">
-              {selectedPhotos.length} <span className="text-sm font-normal text-neutral-400">/ {gallery.packageLimit}</span>
-            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-neutral-500">Selecionadas / Pacote</span>
+              {!editingLimit && (
+                <button
+                  onClick={() => setEditingLimit(true)}
+                  className="text-xs text-indigo-600 hover:underline font-medium cursor-pointer"
+                >
+                  Alterar limite
+                </button>
+              )}
+            </div>
+            {editingLimit ? (
+              <div className="flex items-center gap-2 mt-1.5">
+                <input
+                  type="number"
+                  min={1}
+                  value={limitInput}
+                  onChange={(e) => setLimitInput(e.target.value)}
+                  className="w-20 px-2 py-1 text-sm border border-neutral-300 rounded-lg"
+                />
+                <button
+                  onClick={handleSaveLimit}
+                  disabled={savingLimit}
+                  className="px-2.5 py-1 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 cursor-pointer"
+                >
+                  {savingLimit ? "..." : "Salvar"}
+                </button>
+                <button
+                  onClick={() => {
+                    setEditingLimit(false);
+                    setLimitInput(String(gallery.packageLimit));
+                  }}
+                  className="px-2 py-1 text-xs text-neutral-500 hover:text-neutral-800 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <p className="text-2xl font-bold text-neutral-900 mt-1">
+                {selectedPhotos.length}{" "}
+                <span className="text-sm font-normal text-neutral-400">
+                  / {gallery.packageLimit}
+                </span>
+              </p>
+            )}
           </div>
           <div className="bg-white border border-neutral-200 rounded-xl p-4">
             <span className="text-xs text-neutral-500">Fotos Extras</span>
@@ -330,10 +431,81 @@ export default function AdminGalleryDetailPage({
           >
             Selecionadas pelo Cliente ({selectedPhotos.length})
           </button>
+          <button
+            onClick={() => setTab("edited")}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition cursor-pointer ${
+              tab === "edited"
+                ? "border-emerald-600 text-emerald-700"
+                : "border-transparent text-neutral-500 hover:text-neutral-800"
+            }`}
+          >
+            Fotos Editadas / Entrega ({gallery.editedPhotos?.length || 0})
+          </button>
         </div>
 
         {/* Grade de Fotos */}
-        {displayedPhotos.length === 0 ? (
+        {tab === "edited" ? (
+          <div className="space-y-4">
+            <div
+              onClick={() => editedInputRef.current?.click()}
+              className="border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:border-emerald-500 rounded-2xl p-6 text-center cursor-pointer transition"
+            >
+              <input
+                ref={editedInputRef}
+                type="file"
+                multiple
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleEditedUpload(e.target.files)}
+              />
+              <UploadCloud className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
+              <p className="text-sm font-medium text-neutral-800">
+                {uploadingEdited
+                  ? "Enviando fotos editadas..."
+                  : "Clique para enviar as fotos editadas (sem marca d'água)"}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                O cliente poderá visualizar e baixar em qualidade original pela galeria.
+              </p>
+            </div>
+
+            {!gallery.editedPhotos || gallery.editedPhotos.length === 0 ? (
+              <div className="text-center py-12 text-neutral-500 text-sm">
+                Nenhuma foto editada enviada ainda.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {gallery.editedPhotos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    className="group relative bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-xs"
+                  >
+                    <div className="aspect-square bg-neutral-100 relative">
+                      <img
+                        src={`/api/files/${photo.thumbnailKey}`}
+                        alt={photo.originalFilename}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      <button
+                        onClick={() => handleDeleteEditedPhoto(photo.id)}
+                        className="absolute top-2 right-2 p-1.5 bg-black/60 hover:bg-red-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                        title="Excluir foto editada"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="p-2.5">
+                      <p className="text-xs font-mono text-neutral-700 truncate">
+                        {photo.originalFilename}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : displayedPhotos.length === 0 ? (
           <div className="text-center py-12 text-neutral-500 text-sm">
             Nenhuma foto nesta visualização.
           </div>
