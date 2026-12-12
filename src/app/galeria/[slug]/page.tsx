@@ -312,15 +312,10 @@ export default function ClientGalleryPage({
             </div>
 
             {isFinalized ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold rounded-full transition"
-              >
-                <Send className="w-3.5 h-3.5" />
-                Enviar no WhatsApp
-              </a>
+              <span className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm font-semibold rounded-full">
+                <CheckCircle2 className="w-4 h-4" />
+                Seleção Concluída
+              </span>
             ) : (
               <button
                 onClick={() => setShowFinalizeModal(true)}
