@@ -22,6 +22,7 @@ export async function GET() {
   }
 
   const galleries = await prisma.gallery.findMany({
+    where: { tenantId: session.tenantId },
     orderBy: { createdAt: "desc" },
     include: {
       photos: {
@@ -69,11 +70,39 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
 
+  if (session.role === "ASSISTANT") {
+    return NextResponse.json(
+      { error: "Assistentes não têm permissão para criar galerias." },
+      { status: 403 }
+    );
+  }
+
   try {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: session.tenantId },
+      select: { maxGalleries: true, status: true },
+    });
+
+    if (!tenant || tenant.status === "SUSPENDED") {
+      return NextResponse.json({ error: "Conta suspensa." }, { status: 403 });
+    }
+
+    const currentCount = await prisma.gallery.count({
+      where: { tenantId: session.tenantId },
+    });
+
+    if (currentCount >= tenant.maxGalleries) {
+      return NextResponse.json(
+        { error: `Limite de galerias do plano atingido (${tenant.maxGalleries}).` },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const {
       title,
       clientName,
+      clientId,
       accessPin,
       packageLimit,
       extraPhotoPrice,
@@ -90,6 +119,8 @@ export async function POST(req: NextRequest) {
 
     const gallery = await prisma.gallery.create({
       data: {
+        tenantId: session.tenantId,
+        clientId: clientId || null,
         slug: generateSlug(title),
         title,
         clientName,

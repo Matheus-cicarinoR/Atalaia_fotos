@@ -7,6 +7,18 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum TenantStatus {
+  ACTIVE
+  TRIAL
+  SUSPENDED
+}
+
+enum UserRole {
+  TENANT_ADMIN
+  PHOTOGRAPHER
+  ASSISTANT
+}
+
 enum GalleryStatus {
   AGUARDANDO
   EM_SELECAO
@@ -14,8 +26,94 @@ enum GalleryStatus {
   ENTREGUE
 }
 
+enum InvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model Tenant {
+  id                   String       @id @default(cuid())
+  name                 String
+  slug                 String       @unique
+  customDomain         String?      @unique
+  status               TenantStatus @default(TRIAL)
+
+  // Whitelabel
+  logoUrl              String?
+  faviconUrl           String?
+  primaryColor         String       @default("#1C1714")
+  accentColor          String       @default("#4F46E5")
+  watermarkText        String       @default("PROVA - NÃO COPIAR")
+  watermarkUrl         String?
+  hidePoweredBy        Boolean      @default(false)
+
+  // Limites & Plano
+  planName             String       @default("Essencial")
+  basePrice            Decimal      @default(97.00) @db.Decimal(10, 2)
+  includedUsers        Int          @default(2)
+  pricePerExtraUser    Decimal      @default(29.00) @db.Decimal(10, 2)
+  maxUsers             Int          @default(5)
+  maxGalleries         Int          @default(50)
+  maxStorageMb         Int          @default(10240)
+  allowCustomDomain    Boolean      @default(false)
+  allowExtraPhotoSales Boolean      @default(true)
+
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  users                User[]
+  clients              Client[]
+  settings             StudioSettings?
+  galleries            Gallery[]
+  photos               Photo[]
+  editedPhotos         EditedPhoto[]
+  orders               Order[]
+  invoices             Invoice[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name         String
+  email        String
+  passwordHash String
+  role         UserRole @default(PHOTOGRAPHER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([email])
+}
+
+model Client {
+  id        String    @id @default(cuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  email     String?
+  whatsapp  String    @default("")
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  galleries Gallery[]
+
+  @@index([tenantId])
+}
+
 model StudioSettings {
-  id                String   @id @default("default")
+  id                String   @id @default(cuid())
+  tenantId          String   @unique
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   studioName        String   @default("Meu Estúdio Fotográfico")
   whatsapp          String   @default("")
   watermarkType     String   @default("text") // "text" | "image"
@@ -24,34 +122,48 @@ model StudioSettings {
   watermarkPosition String   @default("diagonal") // "center" | "diagonal"
   watermarkOpacity  Float    @default(0.35)
   updatedAt         DateTime @updatedAt
+
+  @@index([tenantId])
 }
 
 model Gallery {
-  id               String        @id @default(cuid())
-  slug             String        @unique
-  title            String
-  clientName       String
-  accessPin        String
-  packageLimit     Int           @default(20)
-  extraPhotoPrice  Decimal       @default(15.00) @db.Decimal(10, 2)
-  studioWhatsapp   String        @default("")
-  status           GalleryStatus @default(AGUARDANDO)
-  coverPhotoUrl    String?
-  expiresAt        DateTime?
-  finalizedAt      DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  photos           Photo[]
-  editedPhotos     EditedPhoto[]
+  id              String        @id @default(cuid())
+  tenantId        String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId        String?
+  client          Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  slug            String
+  title           String
+  clientName      String
+  accessPin       String
+  packageLimit    Int           @default(20)
+  extraPhotoPrice Decimal       @default(15.00) @db.Decimal(10, 2)
+  studioWhatsapp  String        @default("")
+  status          GalleryStatus @default(AGUARDANDO)
+  coverPhotoUrl   String?
+  expiresAt       DateTime?
+  finalizedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  photos          Photo[]
+  editedPhotos    EditedPhoto[]
+  orders          Order[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([slug])
 }
 
 model Photo {
   id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   galleryId        String
   gallery          Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
   originalFilename String
   storageKey       String
   thumbnailKey     String
+  sizeBytes        Int      @default(0)
   width            Int      @default(0)
   height           Int      @default(0)
   selected         Boolean  @default(false)
@@ -60,19 +172,64 @@ model Photo {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  @@index([tenantId])
   @@index([galleryId])
 }
 
 model EditedPhoto {
   id               String   @id @default(cuid())
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   galleryId        String
   gallery          Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
   originalFilename String
   storageKey       String
   thumbnailKey     String
+  sizeBytes        Int      @default(0)
   width            Int      @default(0)
   height           Int      @default(0)
   createdAt        DateTime @default(now())
 
+  @@index([tenantId])
   @@index([galleryId])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  tenantId    String
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  galleryId   String
+  gallery     Gallery     @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  clientName  String
+  extraCount  Int         @default(0)
+  unitPrice   Decimal     @db.Decimal(10, 2)
+  totalAmount Decimal     @db.Decimal(10, 2)
+  status      OrderStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([tenantId])
+  @@index([galleryId])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  tenantId       String
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  competence     String        // YYYY-MM
+  baseAmount     Decimal       @db.Decimal(10, 2)
+  activeUsers    Int
+  includedUsers  Int
+  extraUsers     Int
+  extraUserPrice Decimal       @db.Decimal(10, 2)
+  totalAmount    Decimal       @db.Decimal(10, 2)
+  status         InvoiceStatus @default(PENDING)
+  dueDate        DateTime
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([tenantId, competence])
+  @@index([tenantId])
+  @@index([competence])
 }

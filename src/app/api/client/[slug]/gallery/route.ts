@@ -9,7 +9,7 @@ export async function GET(
   const { slug } = await params;
   const session = await getClientSession(slug);
 
-  const gallery = await prisma.gallery.findUnique({
+  const gallery = await prisma.gallery.findFirst({
     where: { slug },
     select: {
       id: true,

@@ -51,6 +51,7 @@ export async function POST(
 
       const photo = await prisma.editedPhoto.create({
         data: {
+          tenantId: gallery.tenantId,
           galleryId,
           originalFilename,
           storageKey,

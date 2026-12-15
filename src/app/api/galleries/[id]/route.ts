@@ -13,8 +13,8 @@ export async function GET(
   }
 
   const { id } = await params;
-  const gallery = await prisma.gallery.findUnique({
-    where: { id },
+  const gallery = await prisma.gallery.findFirst({
+    where: { id, tenantId: session.tenantId },
     include: {
       photos: {
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -47,6 +47,13 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await req.json();
+
+    const existing = await prisma.gallery.findFirst({
+      where: { id, tenantId: session.tenantId },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
+    }
 
     const updated = await prisma.gallery.update({
       where: { id },

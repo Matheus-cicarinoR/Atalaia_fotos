@@ -16,9 +16,31 @@ export async function POST(
 
   try {
     const { id: galleryId } = await params;
-    const gallery = await prisma.gallery.findUnique({ where: { id: galleryId } });
+    const gallery = await prisma.gallery.findFirst({
+      where: { id: galleryId, tenantId: session.tenantId },
+    });
     if (!gallery) {
       return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
+    }
+
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: session.tenantId },
+      select: { maxStorageMb: true, status: true },
+    });
+    if (!tenant || tenant.status === "SUSPENDED") {
+      return NextResponse.json({ error: "Conta suspensa." }, { status: 403 });
+    }
+
+    const usedBytesAgg = await prisma.photo.aggregate({
+      where: { tenantId: session.tenantId },
+      _sum: { sizeBytes: true },
+    });
+    const usedMb = (usedBytesAgg._sum.sizeBytes || 0) / (1024 * 1024);
+    if (usedMb >= tenant.maxStorageMb) {
+      return NextResponse.json(
+        { error: `Limite de armazenamento atingido (${tenant.maxStorageMb} MB).` },
+        { status: 403 }
+      );
     }
 
     const formData = await req.formData();
@@ -28,7 +50,7 @@ export async function POST(
     }
 
     const settings = await prisma.studioSettings.findUnique({
-      where: { id: "default" },
+      where: { tenantId: session.tenantId },
     });
 
     let watermarkImageBuffer: Buffer | null = null;
@@ -51,18 +73,20 @@ export async function POST(
       });
 
       const uid = crypto.randomBytes(6).toString("hex");
-      const storageKey = `galleries/${galleryId}/${uid}-web.webp`;
-      const thumbnailKey = `galleries/${galleryId}/${uid}-thumb.webp`;
+      const storageKey = `tenants/${session.tenantId}/galleries/${galleryId}/${uid}-web.webp`;
+      const thumbnailKey = `tenants/${session.tenantId}/galleries/${galleryId}/${uid}-thumb.webp`;
 
       await uploadFile(storageKey, processed.webBuffer, "image/webp");
       await uploadFile(thumbnailKey, processed.thumbBuffer, "image/webp");
 
       const photo = await prisma.photo.create({
         data: {
+          tenantId: session.tenantId,
           galleryId,
           originalFilename,
           storageKey,
           thumbnailKey,
+          sizeBytes: processed.webBuffer.length + processed.thumbBuffer.length,
           width: processed.width,
           height: processed.height,
         },

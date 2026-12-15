@@ -10,12 +10,12 @@ export async function GET() {
   }
 
   let settings = await prisma.studioSettings.findUnique({
-    where: { id: "default" },
+    where: { tenantId: session.tenantId },
   });
 
   if (!settings) {
     settings = await prisma.studioSettings.create({
-      data: { id: "default" },
+      data: { tenantId: session.tenantId },
     });
   }
 
@@ -50,7 +50,7 @@ export async function PUT(req: NextRequest) {
       const file = formData.get("watermarkImage") as File | null;
       if (file && file.size > 0) {
         const buffer = Buffer.from(await file.arrayBuffer());
-        const key = `settings/watermark-${Date.now()}.png`;
+        const key = `tenants/${session.tenantId}/settings/watermark-${Date.now()}.png`;
         await uploadFile(key, buffer, "image/png");
         watermarkImageUrl = key;
       }
@@ -65,7 +65,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const updated = await prisma.studioSettings.upsert({
-      where: { id: "default" },
+      where: { tenantId: session.tenantId },
       update: {
         studioName,
         whatsapp,
@@ -76,7 +76,7 @@ export async function PUT(req: NextRequest) {
         ...(watermarkImageUrl ? { watermarkImageUrl } : {}),
       },
       create: {
-        id: "default",
+        tenantId: session.tenantId,
         studioName,
         whatsapp,
         watermarkType,

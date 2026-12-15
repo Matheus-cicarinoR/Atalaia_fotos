@@ -10,7 +10,7 @@ export async function POST(
     const { slug } = await params;
     const { pin } = await req.json();
 
-    const gallery = await prisma.gallery.findUnique({
+    const gallery = await prisma.gallery.findFirst({
       where: { slug },
     });
 
