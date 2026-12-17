@@ -1,6 +1,20 @@
 @import 'tailwindcss';
 
-@config '../../../../tailwind.config.cjs';
+@theme inline {
+	--color-neutral: var(--neutral);
+	--color-primary: var(--primary);
+	--color-primary-deep: var(--primary-deep);
+	--color-primary-mild: var(--primary-mild);
+	--color-primary-subtle: var(--primary-subtle);
+	--color-error: var(--error);
+	--color-error-subtle: var(--error-subtle);
+	--color-success: var(--success);
+	--color-success-subtle: var(--success-subtle);
+	--color-info: var(--info);
+	--color-info-subtle: var(--info-subtle);
+	--color-warning: var(--warning);
+	--color-warning-subtle: var(--warning-subtle);
+}
 
 @layer theme {
 	:root {
