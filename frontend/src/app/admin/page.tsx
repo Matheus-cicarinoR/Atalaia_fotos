@@ -74,7 +74,8 @@ export default function AdminDashboardPage() {
       return;
     }
     if (res.ok) {
-      setGalleries(await res.json());
+      const data = await res.json();
+      setGalleries(Array.isArray(data) ? data : data.galleries ?? []);
     }
     setLoading(false);
   }
