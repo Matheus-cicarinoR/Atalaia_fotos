@@ -218,7 +218,7 @@ export default function MasterTenantsPage() {
                     <td className="py-3.5 px-4 tabular-nums">
                       <div className="font-medium text-[#1C1714]">{t.planName}</div>
                       <div className="text-xs text-[#6B645C]">
-                        R$ {t.basePrice.toFixed(2).replace(".", ",")} ({t.includedUsers} usuários)
+                        R$ {Number(t.basePrice || 0).toFixed(2).replace(".", ",")} ({t.includedUsers} usuários)
                       </div>
                     </td>
                     <td className="py-3.5 px-4 tabular-nums text-xs text-[#6B645C]">
