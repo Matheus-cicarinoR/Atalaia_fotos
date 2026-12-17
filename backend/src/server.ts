@@ -10,6 +10,7 @@ import clientRouter from "./routes/client";
 import filesRouter from "./routes/files";
 
 const app = express();
+app.set("trust proxy", 1);
 const port = Number(process.env.BACKEND_PORT || process.env.PORT || 4000);
 
 app.use(
