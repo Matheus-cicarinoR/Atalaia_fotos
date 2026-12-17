@@ -58,7 +58,7 @@ export default function MasterTenantsPage() {
       return;
     }
     const data = await res.json();
-    setTenants(data);
+    setTenants(Array.isArray(data) ? data : data.tenants ?? []);
     setLoading(false);
   }
 
