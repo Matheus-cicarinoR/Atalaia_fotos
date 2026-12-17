@@ -1,0 +1,34 @@
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import healthRouter from "./routes/health";
+import authRouter from "./routes/auth";
+import masterRouter from "./routes/master";
+import galleriesRouter from "./routes/galleries";
+import settingsRouter from "./routes/settings";
+import clientRouter from "./routes/client";
+import filesRouter from "./routes/files";
+
+const app = express();
+const port = Number(process.env.BACKEND_PORT || process.env.PORT || 4000);
+
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:3000",
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: "25mb" }));
+app.use(cookieParser());
+
+app.use("/api/health", healthRouter);
+app.use("/api/auth", authRouter);
+app.use("/api/master", masterRouter);
+app.use("/api/galleries", galleriesRouter);
+app.use("/api/settings", settingsRouter);
+app.use("/api/client", clientRouter);
+app.use("/api/files", filesRouter);
+
+app.listen(port, () => {
+  console.log(`Atalaia Fotos Backend listening on port ${port}`);
+});
