@@ -103,7 +103,7 @@ export default async function TenantDashboardPage({
               Nenhuma galeria criada ainda.
             </div>
           ) : (
-            recentGalleries.map((g) => (
+            recentGalleries.map((g: { id: string; title: string; clientName: string; status: string; _count: { photos: number } }) => (
               <div
                 key={g.id}
                 className="px-5 py-3.5 flex items-center justify-between hover:bg-[#F5F2EB] transition-colors"
