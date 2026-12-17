@@ -30,6 +30,11 @@ app.use("/api/settings", settingsRouter);
 app.use("/api/client", clientRouter);
 app.use("/api/files", filesRouter);
 
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error("Unhandled backend error:", err);
+  res.status(500).json({ error: "Erro interno no servidor", details: String(err) });
+});
+
 app.listen(port, () => {
   console.log(`Atalaia Fotos Backend listening on port ${port}`);
 });

@@ -71,15 +71,20 @@ router.get("/stats", requireMasterAuth, async (_req, res) => {
 });
 
 router.get("/tenants", requireMasterAuth, async (_req, res) => {
-  const tenants = await prisma.tenant.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      _count: {
-        select: { users: true, galleries: true },
+  try {
+    const tenants = await prisma.tenant.findMany({
+      orderBy: { createdAt: "desc" },
+      include: {
+        _count: {
+          select: { users: true, galleries: true },
+        },
       },
-    },
-  });
-  res.json({ tenants });
+    });
+    res.json({ tenants });
+  } catch (err) {
+    console.error("List tenants error:", err);
+    res.status(500).json({ error: "Erro ao listar estúdios", details: String(err) });
+  }
 });
 
 router.post("/tenants", requireMasterAuth, async (req, res) => {
