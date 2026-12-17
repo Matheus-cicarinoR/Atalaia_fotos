@@ -330,7 +330,7 @@ export default function MasterTenantsPage() {
                     step="0.01"
                     value={form.basePrice}
                     onChange={(e) => setForm({ ...form, basePrice: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -343,7 +343,7 @@ export default function MasterTenantsPage() {
                     onChange={(e) =>
                       setForm({ ...form, includedUsers: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -356,7 +356,7 @@ export default function MasterTenantsPage() {
                     onChange={(e) =>
                       setForm({ ...form, maxGalleries: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -369,7 +369,7 @@ export default function MasterTenantsPage() {
                     onChange={(e) =>
                       setForm({ ...form, maxStorageMb: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -394,21 +394,21 @@ export default function MasterTenantsPage() {
                       placeholder="Nome do Admin"
                       value={form.adminName}
                       onChange={(e) => setForm({ ...form, adminName: e.target.value })}
-                      className="px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm"
+                      className="px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm"
                     />
                     <input
                       type="email"
                       placeholder="E-mail do Admin"
                       value={form.adminEmail}
                       onChange={(e) => setForm({ ...form, adminEmail: e.target.value })}
-                      className="px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm"
+                      className="px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm"
                     />
                     <input
                       type="password"
                       placeholder="Senha inicial"
                       value={form.adminPassword}
                       onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
-                      className="px-3 py-2 rounded-lg border border-[#E8E4DC] text-sm"
+                      className="px-3 py-2 rounded-lg border border-[#E8E4DC] bg-white text-[#1C1714] placeholder:text-[#8C847A] text-sm"
                     />
                   </div>
                 </div>

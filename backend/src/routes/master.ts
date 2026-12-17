@@ -85,25 +85,42 @@ router.get("/tenants", requireMasterAuth, async (_req, res) => {
 router.post("/tenants", requireMasterAuth, async (req, res) => {
   try {
     const body = req.body ?? {};
-    const { name, slug, adminEmail, adminPassword } = body;
+    const { name, slug, adminName, adminEmail, adminPassword } = body;
     if (!name || !slug) {
       res.status(400).json({ error: "Nome e slug são obrigatórios" });
       return;
     }
 
+    const cleanSlug = String(slug).toLowerCase().trim();
+    const cleanDomain = body.customDomain ? String(body.customDomain).trim().toLowerCase() : null;
+
+    const existing = await prisma.tenant.findFirst({
+      where: {
+        OR: [
+          { slug: cleanSlug },
+          ...(cleanDomain ? [{ customDomain: cleanDomain }] : []),
+        ],
+      },
+    });
+
+    if (existing) {
+      res.status(400).json({ error: "Slug ou domínio personalizado já está em uso." });
+      return;
+    }
+
     const tenant = await prisma.tenant.create({
       data: {
-        name: String(name),
-        slug: String(slug).toLowerCase().trim(),
-        customDomain: body.customDomain || null,
+        name: String(name).trim(),
+        slug: cleanSlug,
+        customDomain: cleanDomain,
         status: body.status || "TRIAL",
         planName: body.planName || "Essencial",
-        basePrice: body.basePrice ?? 97,
-        includedUsers: body.includedUsers ?? 2,
-        pricePerExtraUser: body.pricePerExtraUser ?? 29,
-        maxUsers: body.maxUsers ?? 5,
-        maxGalleries: body.maxGalleries ?? 50,
-        maxStorageMb: body.maxStorageMb ?? 10240,
+        basePrice: Number(body.basePrice) || 97,
+        includedUsers: Number(body.includedUsers) || 2,
+        pricePerExtraUser: Number(body.pricePerExtraUser) || 29,
+        maxUsers: Number(body.maxUsers) || 5,
+        maxGalleries: Number(body.maxGalleries) || 50,
+        maxStorageMb: Number(body.maxStorageMb) || 10240,
         hidePoweredBy: Boolean(body.hidePoweredBy),
         allowCustomDomain: Boolean(body.allowCustomDomain),
         allowExtraPhotoSales: body.allowExtraPhotoSales ?? true,
@@ -123,7 +140,7 @@ router.post("/tenants", requireMasterAuth, async (req, res) => {
       await prisma.user.create({
         data: {
           tenantId: tenant.id,
-          name: `Admin ${tenant.name}`,
+          name: adminName ? String(adminName).trim() : `Admin ${tenant.name}`,
           email: String(adminEmail).toLowerCase().trim(),
           passwordHash,
           role: "TENANT_ADMIN",

@@ -60,15 +60,9 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/admin/login"
-              className="px-4 py-2 rounded-lg text-sm font-medium text-[#1C1714] hover:bg-[#F5F2EB] transition-colors"
-            >
-              Entrar no Estúdio
-            </Link>
-            <Link
-              href="/master/login"
               className="px-4 py-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium transition-colors"
             >
-              Painel Master
+              Entrar no Estúdio
             </Link>
           </div>
         </div>
