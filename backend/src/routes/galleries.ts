@@ -3,6 +3,7 @@ import multer from "multer";
 import { prisma } from "../lib/prisma";
 import { requireTenantAuth } from "../middleware/auth";
 import { uploadFile } from "../lib/storage";
+import { indexPhotoFaces, searchFacesInGallery } from "../lib/face-recognition";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
@@ -120,6 +121,15 @@ router.post("/:id/photos", requireTenantAuth, upload.array("files"), async (req,
         },
       });
       created.push(photo);
+
+      // Indexa os rostos em segundo plano sem bloquear a resposta do upload
+      void indexPhotoFaces({
+        tenantId,
+        galleryId: gallery.id,
+        photoId: photo.id,
+        imageBuffer: file.buffer,
+        filename: file.originalname,
+      });
     }
 
     res.status(201).json({ photos: created });
@@ -161,6 +171,48 @@ router.post("/:id/edited", requireTenantAuth, upload.array("files"), async (req,
   } catch (err) {
     console.error("Upload edited error:", err);
     res.status(500).json({ error: "Erro ao enviar fotos editadas" });
+  }
+});
+
+router.post("/:id/search-face", upload.single("selfie"), async (req, res) => {
+  try {
+    const id = String(req.params.id);
+    if (!req.file) {
+      res.status(400).json({ error: "Envie uma selfie no campo 'selfie'" });
+      return;
+    }
+
+    const gallery = await prisma.gallery.findUnique({ where: { id } });
+    if (!gallery) {
+      res.status(404).json({ error: "Galeria não encontrada" });
+      return;
+    }
+
+    const matches = await searchFacesInGallery({
+      galleryId: gallery.id,
+      selfieBuffer: req.file.buffer,
+    });
+
+    if (matches.length === 0) {
+      res.json({ photos: [] });
+      return;
+    }
+
+    const photoIds = matches.map((m) => m.photoId);
+    const photos = await prisma.photo.findMany({
+      where: { id: { in: photoIds }, galleryId: gallery.id },
+    });
+
+    // Mantém a ordenação por melhor similaridade
+    const photoMap = new Map(photos.map((p) => [p.id, p]));
+    const orderedPhotos = matches
+      .map((m) => photoMap.get(m.photoId))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+    res.json({ photos: orderedPhotos });
+  } catch (err) {
+    console.error("Face search error:", err);
+    res.status(500).json({ error: "Erro ao buscar fotos por reconhecimento facial" });
   }
 });
 

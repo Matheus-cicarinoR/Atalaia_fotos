@@ -171,9 +171,24 @@ model Photo {
   sortOrder        Int      @default(0)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  faceEmbeddings   FaceEmbedding[]
 
   @@index([tenantId])
   @@index([galleryId])
+}
+
+model FaceEmbedding {
+  id        String                      @id @default(cuid())
+  tenantId  String
+  galleryId String
+  photoId   String
+  photo     Photo                       @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  embedding Unsupported("vector(512)")
+  bbox      Float[]
+  createdAt DateTime                    @default(now())
+
+  @@index([galleryId])
+  @@index([photoId])
 }
 
 model EditedPhoto {

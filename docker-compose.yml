@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -31,10 +31,19 @@ services:
       STORAGE_TYPE: ${STORAGE_TYPE:-local}
       UPLOAD_DIR: /app/uploads
       BACKEND_PORT: 4000
+      FACE_SERVICE_URL: http://face-service:8000
     volumes:
       - uploads_data:/app/uploads
     expose:
       - "4000"
+
+  face-service:
+    build:
+      context: ./face-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8000"
 
   frontend:
     build:
